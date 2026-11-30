@@ -17,6 +17,9 @@ class SupportConversation extends Model
     /** Pasó a una persona del equipo de soporte; el asistente ya no responde en ella. */
     public const ESCALATED = 'escalated';
 
+    /** Caso escalado que el equipo de soporte dio por atendido (Admin\SupportController@resolve). */
+    public const RESOLVED = 'resolved';
+
     public const CHANNEL_WEB = 'web';
 
     public const CHANNEL_API = 'api';
@@ -33,19 +36,39 @@ class SupportConversation extends Model
         'escalated_at',
         'escalation_reason',
         'escalation_summary',
+        'resolved_at',
+        'resolved_by',
     ];
 
     protected $casts = [
         'messages_count' => 'integer',
         'last_message_at' => 'datetime',
         'escalated_at' => 'datetime',
+        'resolved_at' => 'datetime',
     ];
+
+    /** Cuenta del panel que marcó el caso como resuelto. */
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'resolved_by');
+    }
+
+    public function isResolved(): bool
+    {
+        return $this->status === self::RESOLVED;
+    }
+
+    /** El asistente ya no responde: escalada o resuelta. */
+    public function isClosed(): bool
+    {
+        return $this->status !== self::OPEN;
+    }
 
     /**
      * Conversaciones que ya no se conservan (`php artisan model:prune`, a
      * diario en routes/console.php): abiertas sin mensajes desde hace
-     * assistant.retention_days y escaladas desde hace
-     * assistant.escalated_retention_days. 0 desactiva cada caso. Se borran
+     * assistant.retention_days y escaladas o resueltas desde hace
+     * assistant.escalated_retention_days (contados desde escalated_at). 0 desactiva cada caso. Se borran
      * en bloque (sin eventos); sus support_messages caen por la clave
      * foránea en cascada. La auditoría (insert-only) conserva su registro.
      */
@@ -69,9 +92,10 @@ class SupportConversation extends Model
                         ->orWhere(fn (Builder $q) => $q->whereNull('last_message_at')->where('created_at', '<', $cutoff))));
             }
 
+            // Resueltas o no, el plazo cuenta desde el escalamiento.
             if ($escalatedDays > 0) {
                 $query->orWhere(fn (Builder $q) => $q
-                    ->where('status', self::ESCALATED)
+                    ->whereIn('status', [self::ESCALATED, self::RESOLVED])
                     ->where('escalated_at', '<', now()->subDays($escalatedDays)));
             }
         });

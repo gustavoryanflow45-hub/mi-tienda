@@ -803,5 +803,13 @@
     "Resumen del asistente": "Assistant's summary",
     "Correo de la cuenta": "Account email",
     "Responde al cliente desde soporte@gustore.com, al correo de su cuenta. El asistente ya no responde en esta conversación.": "Reply to the customer from soporte@gustore.com, to their account email. The assistant no longer answers in this conversation.",
-    "Conversaciones escaladas sin revisar": "Escalated conversations not reviewed yet"
+    "Conversaciones escaladas sin revisar": "Escalated conversations not reviewed yet",
+    "Resueltos": "Resolved",
+    "Todos": "All",
+    "Resuelto": "Resolved",
+    "Marcar como resuelto": "Mark as resolved",
+    "Cuenta eliminada": "Deleted account",
+    "Caso marcado como resuelto.": "Case marked as resolved.",
+    "Este caso ya estaba marcado como resuelto.": "This case was already marked as resolved.",
+    "El equipo de soporte ya atendió esta conversación. Si tienes otra consulta, empieza una nueva.": "The support team already handled this conversation. If you have another question, start a new one."
 }
