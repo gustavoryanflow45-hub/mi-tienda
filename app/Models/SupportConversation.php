@@ -42,14 +42,15 @@ class SupportConversation extends Model
         return $this->status === self::ESCALATED;
     }
 
-    public static function reasonLabel(?string $reason): string
+    /** $locale fija el idioma (los correos salen en el de la tienda, no en el de la petición). */
+    public static function reasonLabel(?string $reason, ?string $locale = null): string
     {
         return match ($reason) {
-            'payment_issue' => __('Problema con un pago'),
-            'order_problem' => __('Problema con un pedido'),
-            'return_dispute' => __('Devolución o reclamo'),
-            'account_access' => __('Acceso a la cuenta'),
-            default => __('Otro'),
+            'payment_issue' => __('Problema con un pago', [], $locale),
+            'order_problem' => __('Problema con un pedido', [], $locale),
+            'return_dispute' => __('Devolución o reclamo', [], $locale),
+            'account_access' => __('Acceso a la cuenta', [], $locale),
+            default => __('Otro', [], $locale),
         };
     }
 

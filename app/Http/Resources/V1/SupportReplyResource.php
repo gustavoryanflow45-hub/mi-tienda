@@ -18,6 +18,8 @@ class SupportReplyResource extends JsonResource
     {
         return [
             'conversation_id' => $this->resource['conversation']->id,
+            // 'escalated': pasó a una persona; la conversación ya no admite mensajes.
+            'status' => $this->resource['conversation']->status,
             'reply' => $this->resource['reply'],
             'remaining_messages' => $this->resource['remaining_messages'],
         ];

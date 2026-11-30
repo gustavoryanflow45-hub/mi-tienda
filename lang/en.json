@@ -777,5 +777,13 @@
     "Escribiendo…": "Typing…",
     "Te quedan :count mensajes en esta conversación": "You have :count messages left in this conversation",
     "Esta conversación terminó. Empieza una nueva.": "This conversation has ended. Start a new one.",
-    "Esta conversación ya no está disponible. Empieza una nueva.": "This conversation is no longer available. Start a new one."
+    "Esta conversación ya no está disponible. Empieza una nueva.": "This conversation is no longer available. Start a new one.",
+    "Esta conversación pasó a una persona del equipo de soporte. Si tienes otra consulta, empieza una nueva.": "This conversation was handed to a person on the support team. If you have another question, start a new one.",
+    "Tu caso pasó a una persona del equipo de soporte, que te escribirá al correo de tu cuenta. Esta conversación queda cerrada.": "Your case was handed to a person on the support team, who will write to your account email. This conversation is now closed.",
+    "Una persona del equipo de soporte revisará tu caso. Si tienes otra consulta, empieza una nueva conversación.": "A person on the support team will review your case. If you have another question, start a new conversation.",
+    "Problema con un pago": "Payment issue",
+    "Problema con un pedido": "Order problem",
+    "Devolución o reclamo": "Return or complaint",
+    "Acceso a la cuenta": "Account access",
+    "Otro": "Other"
 }

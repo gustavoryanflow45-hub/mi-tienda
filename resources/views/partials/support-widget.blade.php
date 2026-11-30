@@ -82,7 +82,8 @@
         typing:    @json(__('Escribiendo…')),
         network:   @json(__('Error de red, inténtalo de nuevo')),
         remaining: @json(__('Te quedan :count mensajes en esta conversación')),
-        ended:     @json(__('Esta conversación terminó. Empieza una nueva.'))
+        ended:     @json(__('Esta conversación terminó. Empieza una nueva.')),
+        escalated: @json(__('Una persona del equipo de soporte revisará tu caso. Si tienes otra consulta, empieza una nueva conversación.'))
     };
 
     var toggle   = document.getElementById('sw-toggle');
@@ -148,7 +149,11 @@
             if (r.ok && r.data.status === 'success') {
                 conversationId = r.data.conversation_id;
                 add(r.data.reply, 'assistant');
-                if (r.data.remaining_messages <= 0) {
+                if (r.data.conversation_status === 'escalated') {
+                    // Pasó a una persona: el asistente ya no responde aquí.
+                    status.textContent = texts.escalated;
+                    input.disabled = true;
+                } else if (r.data.remaining_messages <= 0) {
                     status.textContent = texts.ended;
                     input.disabled = true;
                 } else if (r.data.remaining_messages <= 5) {
