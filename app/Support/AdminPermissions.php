@@ -37,6 +37,7 @@ class AdminPermissions
         'settlements.settle' => 'Liquidar ventas a un vendedor',
         'wallet.view' => 'Ver recargas y retiros',
         'wallet.decide' => 'Aprobar o rechazar recargas y retiros',
+        'support.view' => 'Ver las conversaciones del asistente escaladas a una persona',
     ];
 
     /** rol => permisos. super-admin no se lista: recibe todos. */
@@ -55,9 +56,12 @@ class AdminPermissions
             'warehouse.view', 'warehouse.operate',
         ],
         // Solo lectura: ve todo para atender consultas, no cambia nada.
+        // Atiende los casos que el asistente escala (support.view); finanzas
+        // y operaciones no ven conversaciones de clientes.
         'soporte' => [
             'shops.view', 'products.view', 'orders.view',
             'warehouse.view', 'settlements.view', 'wallet.view',
+            'support.view',
         ],
     ];
 
