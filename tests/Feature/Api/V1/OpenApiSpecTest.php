@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Concerns\BuildsCheckoutData;
+use Tests\Concerns\FakesAnthropic;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,7 @@ use Tests\TestCase;
 class OpenApiSpecTest extends TestCase
 {
     use BuildsCheckoutData;
+    use FakesAnthropic;
     use RefreshDatabase;
 
     private const SPEC = 'docs/api/openapi.yaml';
@@ -253,6 +255,20 @@ class OpenApiSpecTest extends TestCase
         $this->check($list, 'GET', '/notifications');
         $this->check($this->getJson('/api/v1/notifications/unread-count'), 'GET', '/notifications/unread-count');
         $this->check($this->postJson('/api/v1/notifications/'.$list->json('data.0.id').'/read'), 'POST', '/notifications/{notification}/read');
+    }
+
+    public function test_support_responses_match_the_spec(): void
+    {
+        $this->enableAssistant();
+        $this->fakeAnthropic($this->anthropicText('Hola.'));
+        $this->bearer($this->makeCustomer());
+
+        $this->check($this->postJson('/api/v1/support/messages', ['message' => 'Hola']), 'POST', '/support/messages');
+        $this->check($this->postJson('/api/v1/support/messages', ['message' => '']), 'POST', '/support/messages', 422);
+        $this->check($this->postJson('/api/v1/support/messages', ['message' => 'Hola', 'conversation_id' => 999999]), 'POST', '/support/messages', 404);
+
+        config(['assistant.api_key' => null]);
+        $this->check($this->postJson('/api/v1/support/messages', ['message' => 'Hola']), 'POST', '/support/messages', 503);
     }
 
     // ── Utilidades ──────────────────────────────────────────────
