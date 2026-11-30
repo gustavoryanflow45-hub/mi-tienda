@@ -62,7 +62,12 @@ class SupportAssistant
             ->where('user_id', $user->id)
             ->findOrFail($conversationId);
 
-        if ($conversation?->isEscalated()) {
+        // Escalada o resuelta: el asistente ya no responde en ella.
+        if ($conversation?->isResolved()) {
+            throw new BusinessRuleException(__('El equipo de soporte ya atendió esta conversación. Si tienes otra consulta, empieza una nueva.'));
+        }
+
+        if ($conversation?->isClosed()) {
             throw new BusinessRuleException(__('Esta conversación pasó a una persona del equipo de soporte. Si tienes otra consulta, empieza una nueva.'));
         }
 
@@ -131,7 +136,7 @@ class SupportAssistant
         return [
             'conversation' => $conversation,
             'reply' => $result['text'],
-            'remaining_messages' => $conversation->isEscalated() ? 0 : max(0, $max - $conversation->messages_count),
+            'remaining_messages' => $conversation->isClosed() ? 0 : max(0, $max - $conversation->messages_count),
         ];
     }
 

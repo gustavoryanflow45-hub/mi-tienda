@@ -104,10 +104,11 @@ Route::middleware(['auth:admin', 'auth.session'])->group(function () {
         Route::post('/warehouse/orders/{id}/dispatch', [WarehouseController::class, 'dispatchOrder'])->middleware('permission:warehouse.operate')->name('warehouse.dispatch');
         Route::post('/warehouse/orders/{id}/deliver', [WarehouseController::class, 'deliver'])->middleware('permission:warehouse.operate')->name('warehouse.deliver');
 
-        // ── Soporte: conversaciones del asistente escaladas ──────
-        // Solo lectura; tienen lo que escribió el cliente (abrir una queda
-        // auditado). super-admin y soporte.
+        // ── Soporte: casos que el asistente escaló ───────────────
+        // Tienen lo que escribió el cliente (abrir uno queda auditado).
+        // Ver y marcar como resuelto: super-admin y soporte.
         Route::get('/support', [SupportController::class, 'index'])->middleware('permission:support.view')->name('support.index');
         Route::get('/support/{id}', [SupportController::class, 'show'])->whereNumber('id')->middleware('permission:support.view')->name('support.show');
+        Route::post('/support/{id}/resolve', [SupportController::class, 'resolve'])->whereNumber('id')->middleware('permission:support.resolve')->name('support.resolve');
     });
 });

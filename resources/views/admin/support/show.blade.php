@@ -10,7 +10,22 @@
             <a href="{{ route('admin.support.index') }}" class="text-muted mr-1" title="{{ __('Volver') }}"><i class="las la-arrow-left"></i></a>
             {{ __('Conversación #:id', ['id' => $conversation->id]) }}
         </h1>
-        <span class="pill pill-muted">{{ \App\Models\SupportConversation::reasonLabel($conversation->escalation_reason) }}</span>
+        <div class="d-flex flex-wrap align-items-center" style="gap:.4rem;">
+            <span class="pill pill-muted">{{ \App\Models\SupportConversation::reasonLabel($conversation->escalation_reason) }}</span>
+            @if($conversation->isResolved())
+                <span class="pill pill-ok">{{ __('Resuelto') }}</span>
+            @else
+                <span class="pill pill-muted">{{ __('Pendiente') }}</span>
+                @can('support.resolve')
+                    <form method="POST" action="{{ route('admin.support.resolve', $conversation->id) }}" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-primary"><i class="las la-check"></i> {{ __('Marcar como resuelto') }}</button>
+                    </form>
+                @else
+                    <span class="text-muted small">{{ __('Solo lectura') }}</span>
+                @endcan
+            @endif
+        </div>
     </div>
 
     <div class="row">
@@ -43,6 +58,10 @@
                         <dd>{{ $conversation->channel === 'api' ? __('App') : __('Web') }}</dd>
                         <dt>{{ __('Resumen del asistente') }}</dt>
                         <dd style="white-space: pre-wrap;">{{ $conversation->escalation_summary ?: '—' }}</dd>
+                        @if($conversation->isResolved())
+                            <dt>{{ __('Resuelto') }}</dt>
+                            <dd>{{ $conversation->resolved_at?->format('d/m/Y H:i') }} · {{ $conversation->resolver?->name ?? __('Cuenta eliminada') }}</dd>
+                        @endif
                     </dl>
                 </div>
             </div>
