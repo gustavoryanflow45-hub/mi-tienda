@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SupportConversation extends Model
 {
+    use MassPrunable;
+
     public const OPEN = 'open';
 
     /** Pasó a una persona del equipo de soporte; el asistente ya no responde en ella. */
@@ -36,6 +40,42 @@ class SupportConversation extends Model
         'last_message_at' => 'datetime',
         'escalated_at' => 'datetime',
     ];
+
+    /**
+     * Conversaciones que ya no se conservan (`php artisan model:prune`, a
+     * diario en routes/console.php): abiertas sin mensajes desde hace
+     * assistant.retention_days y escaladas desde hace
+     * assistant.escalated_retention_days. 0 desactiva cada caso. Se borran
+     * en bloque (sin eventos); sus support_messages caen por la clave
+     * foránea en cascada. La auditoría (insert-only) conserva su registro.
+     */
+    public function prunable(): Builder
+    {
+        $openDays = (int) config('assistant.retention_days');
+        $escalatedDays = (int) config('assistant.escalated_retention_days');
+
+        if ($openDays <= 0 && $escalatedDays <= 0) {
+            return static::query()->whereRaw('1 = 0');
+        }
+
+        return static::query()->where(function (Builder $query) use ($openDays, $escalatedDays) {
+            if ($openDays > 0) {
+                $cutoff = now()->subDays($openDays);
+
+                $query->orWhere(fn (Builder $q) => $q
+                    ->where('status', self::OPEN)
+                    ->where(fn (Builder $q) => $q
+                        ->where('last_message_at', '<', $cutoff)
+                        ->orWhere(fn (Builder $q) => $q->whereNull('last_message_at')->where('created_at', '<', $cutoff))));
+            }
+
+            if ($escalatedDays > 0) {
+                $query->orWhere(fn (Builder $q) => $q
+                    ->where('status', self::ESCALATED)
+                    ->where('escalated_at', '<', now()->subDays($escalatedDays)));
+            }
+        });
+    }
 
     public function isEscalated(): bool
     {
