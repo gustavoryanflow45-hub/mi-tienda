@@ -41,6 +41,12 @@ return [
     // Vueltas de herramientas dentro de una misma respuesta.
     'max_tool_rounds' => 3,
 
+    // Conservación (SupportConversation::prunable(), `model:prune` a diario):
+    // días desde el último mensaje para las abiertas y desde el escalamiento
+    // para las escaladas (pueden hacer falta en un reclamo). 0 = no borrar.
+    'retention_days' => (int) env('ASSISTANT_RETENTION_DAYS', 90),
+    'escalated_retention_days' => (int) env('ASSISTANT_ESCALATED_RETENTION_DAYS', 365),
+
     // Conversaciones que un usuario puede escalar a una persona por día.
     'max_escalations_per_day' => (int) env('ASSISTANT_MAX_ESCALATIONS_PER_DAY', 3),
 
