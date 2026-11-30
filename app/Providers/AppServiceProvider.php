@@ -39,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureStorefrontRateLimiting();
         $this->configureAccountRateLimiting();
         $this->configureApiRateLimiting();
+        $this->configureSupportRateLimiting();
 
         // Barra del panel (layouts/admin): admin, 2FA y contadores.
         View::composer('layouts.admin', AdminNavComposer::class);
@@ -191,6 +192,27 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('user:'.($request->user()?->id ?? $request->ip()))->response($tooMany),
             Limit::perMinute(30)->by('ip:'.$request->ip())->response($tooMany),
         ]);
+    }
+
+    /**
+     * Asistente de atención al cliente: cada mensaje es una llamada de pago a
+     * la API de Anthropic. 10 por minuto por usuario, con el mismo contador
+     * para el widget web y la app. Solo usuarios con sesión o token, así que
+     * no hace falta un límite por IP. Bajo /api el 429 lleva el formato de la
+     * API; en la web, JSON con 'status' y 'message' (lo muestra el widget).
+     */
+    protected function configureSupportRateLimiting(): void
+    {
+        RateLimiter::for('support', fn (Request $request) => Limit::perMinute(10)
+            ->by('user:'.($request->user()?->id ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => $request->is('api/*')
+                ? self::apiTooMany($headers)
+                : response()->json([
+                    'status' => 'error',
+                    'message' => __('Demasiados mensajes seguidos. Espera :seconds segundos y vuelve a escribir.', [
+                        'seconds' => $headers['Retry-After'] ?? 60,
+                    ]),
+                ], 429, $headers)));
     }
 
     /**

@@ -760,5 +760,10 @@
     "Nuevo pedido #:code recibido.": "New order #:code received.",
     "Liquidación acreditada": "Settlement credited",
     "Tu tienda fue aprobada": "Your shop was approved",
-    "Tu tienda no fue aprobada": "Your shop was not approved"
+    "Tu tienda no fue aprobada": "Your shop was not approved",
+    "El asistente no está disponible en este momento. Inténtalo más tarde.": "The assistant is not available right now. Please try again later.",
+    "Esta conversación llegó al límite de mensajes. Empieza una nueva.": "This conversation has reached its message limit. Please start a new one.",
+    "Lo siento, no puedo ayudarte con eso. Puedo responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.": "Sorry, I can't help with that. I can answer questions about orders, payments, shipping, returns and your store account.",
+    "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?": "I couldn't prepare an answer. Could you rephrase your question?",
+    "Demasiados mensajes seguidos. Espera :seconds segundos y vuelve a escribir.": "Too many messages in a row. Wait :seconds seconds and write again."
 }

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Seller;
+use App\Http\Controllers\Api\V1\SupportController;
 use App\Http\Controllers\Api\V1\WalletController;
 use Illuminate\Support\Facades\Route;
 
@@ -138,6 +139,13 @@ Route::middleware(['auth:sanctum', 'api.active'])->group(function () {
             Route::post('/{notification}/read', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('read');
         });
     });
+
+    // ── Asistente de atención al cliente ─────────────────────────
+    // 'throttle:support': 10/min por usuario, compartido con el widget web.
+    // Solo lectura y preguntas frecuentes (App\Services\Assistant).
+    Route::post('/support/messages', [SupportController::class, 'store'])
+        ->middleware(['abilities:support:chat', 'throttle:support'])
+        ->name('support.messages.store');
 
     // ── Vendedor ─────────────────────────────────────────────────
     // Tras la habilidad, 'api.seller' vuelve a comprobar en cada petición que
