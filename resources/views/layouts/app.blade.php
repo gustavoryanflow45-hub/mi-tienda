@@ -150,6 +150,9 @@
 
     </div>
 
+    {{-- Asistente de ayuda (solo con sesión y con el asistente configurado) --}}
+    @include('partials.support-widget')
+
     {{-- Modal eliminar confirmación --}}
     <script>
         function confirm_modal(delete_url) {

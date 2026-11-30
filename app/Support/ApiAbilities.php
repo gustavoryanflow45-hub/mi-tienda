@@ -25,6 +25,7 @@ class ApiAbilities
         'orders:read',
         'wallet:read',
         'wallet:write',
+        'support:chat',
     ];
 
     public const SELLER = [

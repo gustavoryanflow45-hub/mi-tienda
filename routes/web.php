@@ -23,6 +23,7 @@ use App\Http\Controllers\Shop\ProductController;
 use App\Http\Controllers\Shop\ProfileController;
 use App\Http\Controllers\Shop\SearchController;
 use App\Http\Controllers\Shop\SubscriberController;
+use App\Http\Controllers\Shop\SupportController;
 use App\Http\Controllers\Shop\WalletController;
 use App\Http\Controllers\Shop\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -166,6 +167,11 @@ Route::middleware('auth')->group(function () {
 
     // Mis productos: lo que el usuario fue agregando al carrito
     Route::get('/my-products', [MyProductsController::class, 'index'])->name('my-products.index');
+
+    // Asistente de atención al cliente (widget). Mismo servicio y mismo
+    // límite 'support' que POST /api/v1/support/messages.
+    Route::post('/support/messages', [SupportController::class, 'store'])
+        ->middleware('throttle:support')->name('support.messages.store');
 
     // Wishlist
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');

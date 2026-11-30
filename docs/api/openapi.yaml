@@ -51,6 +51,8 @@ tags:
     description: 'Saldo, recargas, retiros y liquidaciones; todo lo aprueba el panel.'
   - name: Notificaciones
     description: 'Avisos del usuario (los mismos que llegan por push).'
+  - name: Soporte
+    description: 'Asistente de atención al cliente (preguntas frecuentes y políticas de la tienda).'
 
 security:
   - bearer: []
@@ -1337,6 +1339,54 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  # ── Soporte ───────────────────────────────────────────────────────
+  /support/messages:
+    post:
+      tags: [Soporte]
+      operationId: sendSupportMessage
+      summary: Envía un mensaje al asistente y devuelve su respuesta
+      description: |
+        Sin `conversation_id` empieza una conversación nueva; con el de una
+        respuesta anterior, la continúa. Una conversación admite como mucho
+        `ASSISTANT_MAX_MESSAGES` mensajes del cliente (30 por defecto):
+        `remaining_messages` dice cuántos quedan y al llegar a 0 responde
+        `422 business_rule` (empezar otra). El asistente solo responde sobre
+        la tienda y no ejecuta acciones. El mismo límite (10/min por usuario)
+        lo comparte el widget de la web.
+      x-abilities: ['support:chat']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, minLength: 1, maxLength: 2000 }
+                conversation_id:
+                  type: [integer, 'null']
+                  description: 'El de una respuesta anterior; uno ajeno o inexistente es 404.'
+      responses:
+        '200':
+          description: La respuesta del asistente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/SupportReply' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: '`http_error`: el asistente no está configurado o no pudo responder; reintentar más tarde.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
 components:
   securitySchemes:
     bearer:
@@ -2023,6 +2073,13 @@ components:
       required: [unread_count]
       properties:
         unread_count: { type: integer, description: 'No leídas en total (con o sin el filtro).' }
+    SupportReply:
+      type: object
+      required: [conversation_id, reply, remaining_messages]
+      properties:
+        conversation_id: { type: integer, description: 'Reenviarlo en el siguiente mensaje para seguir la conversación.' }
+        reply: { type: string, description: 'Texto plano, en el idioma de Accept-Language o del mensaje.' }
+        remaining_messages: { type: integer, minimum: 0, description: 'Mensajes que quedan en esta conversación.' }
     PaginationLinks:
       type: object
       required: [first, last, prev, next]
