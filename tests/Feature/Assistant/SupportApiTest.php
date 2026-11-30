@@ -134,7 +134,7 @@ class SupportApiTest extends TestCase
             $this->assertSame(['type' => 'ephemeral'], $body['system'][0]['cache_control']);
             $this->assertStringContainsString('<customer_message>', $body['system'][0]['text']);
 
-            $this->assertSame(['get_store_policy'], array_column($body['tools'], 'name'));
+            $this->assertSame(['get_store_policy', 'get_my_orders', 'get_my_order_status'], array_column($body['tools'], 'name'));
             $this->assertSame([['type' => 'text', 'text' => "<customer_message>\nHola\n</customer_message>"]], $body['messages'][0]['content']);
 
             // El modelo no recibe el usuario ni datos de él.

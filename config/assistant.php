@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Assistant\Tools\GetMyOrderStatusTool;
+use App\Services\Assistant\Tools\GetMyOrdersTool;
 use App\Services\Assistant\Tools\GetStorePolicyTool;
 
 /*
@@ -55,5 +57,7 @@ return [
     // parte del prefijo cacheado).
     'tools' => [
         GetStorePolicyTool::class,
+        GetMyOrdersTool::class,
+        GetMyOrderStatusTool::class,
     ],
 ];
