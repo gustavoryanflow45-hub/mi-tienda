@@ -14,6 +14,7 @@ import 'clients/pedidos_client.dart';
 import 'clients/vendedor_client.dart';
 import 'clients/billetera_client.dart';
 import 'clients/notificaciones_client.dart';
+import 'clients/soporte_client.dart';
 
 /// Mi Tienda — API móvil v1 `v1.0.0`.
 ///
@@ -59,6 +60,7 @@ class MiTiendaApi {
   VendedorClient? _vendedor;
   BilleteraClient? _billetera;
   NotificacionesClient? _notificaciones;
+  SoporteClient? _soporte;
 
   AuthClient get auth => _auth ??= AuthClient(_dio, baseUrl: _baseUrl);
 
@@ -79,4 +81,6 @@ class MiTiendaApi {
   BilleteraClient get billetera => _billetera ??= BilleteraClient(_dio, baseUrl: _baseUrl);
 
   NotificacionesClient get notificaciones => _notificaciones ??= NotificacionesClient(_dio, baseUrl: _baseUrl);
+
+  SoporteClient get soporte => _soporte ??= SoporteClient(_dio, baseUrl: _baseUrl);
 }
