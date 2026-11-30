@@ -16,4 +16,7 @@ dev_dependencies:
   build_runner: ^2.4.13
   json_serializable: ^6.15.0
   retrofit_generator: ">=10.0.0 <11.0.0"
+  # 2.x reemplaza swagger_parser.yaml, reconstruye el parser (cambia el código
+  # generado que usa la app) y exige Dart ^3.13: es una migración aparte, no
+  # un `dart pub upgrade --major-versions`.
   swagger_parser: ^1.21.0
