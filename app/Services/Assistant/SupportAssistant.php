@@ -3,13 +3,18 @@
 namespace App\Services\Assistant;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\Admin;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Notifications\SupportEscalatedNotification;
 use App\Services\Assistant\Tools\AssistantTool;
+use App\Services\Assistant\Tools\EscalateToHumanTool;
+use App\Services\AuditLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Asistente de atención al cliente: una respuesta por mensaje del cliente.
@@ -27,12 +32,20 @@ use InvalidArgumentException;
  * pensamiento solo vuelven al modelo dentro del bucle de herramientas del
  * turno en curso, sin modificar: Claude Haiku 5.5 rechaza (400) un bloque de
  * pensamiento reenviado después de un cambio en lo anterior.
+ *
+ * Escalamiento (EscalateToHumanTool): se aplica en la misma transacción que
+ * la respuesta, la conversación pasa a 'escalated' (el asistente ya no
+ * responde en ella), el cliente recibe una confirmación fija y, tras el
+ * commit, se audita y se avisa a los admins con support.view.
  */
 class SupportAssistant
 {
     protected ?string $systemPrompt = null;
 
-    public function __construct(protected AnthropicClient $client) {}
+    public function __construct(
+        protected AnthropicClient $client,
+        protected AuditLog $audit,
+    ) {}
 
     public function available(): bool
     {
@@ -44,11 +57,14 @@ class SupportAssistant
      */
     public function reply(User $user, string $message, ?int $conversationId, string $channel): array
     {
-        // Una conversación ajena o cerrada es 404: no se confirma que exista.
+        // Una conversación ajena es 404: no se confirma que exista.
         $conversation = $conversationId === null ? null : SupportConversation::query()
             ->where('user_id', $user->id)
-            ->where('status', SupportConversation::OPEN)
             ->findOrFail($conversationId);
+
+        if ($conversation?->isEscalated()) {
+            throw new BusinessRuleException(__('Esta conversación pasó a una persona del equipo de soporte. Si tienes otra consulta, empieza una nueva.'));
+        }
 
         $max = (int) config('assistant.max_messages');
 
@@ -59,12 +75,26 @@ class SupportAssistant
         $started = microtime(true);
         $result = $this->converse($user, $this->history($conversation), $message);
 
+        // La confirmación que ve el cliente es siempre la misma, no la del modelo.
+        if ($result['escalation']) {
+            $result['text'] = __('Tu caso pasó a una persona del equipo de soporte, que te escribirá al correo de tu cuenta. Esta conversación queda cerrada.');
+        }
+
         $conversation = DB::transaction(function () use ($conversation, $user, $channel, $message, $result) {
             $conversation ??= SupportConversation::create([
                 'user_id' => $user->id,
                 'channel' => $channel,
                 'status' => SupportConversation::OPEN,
             ]);
+
+            if ($result['escalation']) {
+                $conversation->forceFill([
+                    'status' => SupportConversation::ESCALATED,
+                    'escalated_at' => now(),
+                    'escalation_reason' => $result['escalation']['reason'],
+                    'escalation_summary' => $result['escalation']['summary'],
+                ])->save();
+            }
 
             $conversation->messages()->create(['role' => SupportMessage::ROLE_USER, 'content' => $message]);
             $conversation->messages()->create([
@@ -90,18 +120,47 @@ class SupportAssistant
             'input_tokens' => $result['usage']['input'],
             'output_tokens' => $result['usage']['output'],
             'cache_read_tokens' => $result['usage']['cache_read'],
+            'escalated' => (bool) $result['escalation'],
             'ms' => (int) round((microtime(true) - $started) * 1000),
         ]);
+
+        if ($result['escalation']) {
+            $this->escalated($conversation, $user);
+        }
 
         return [
             'conversation' => $conversation,
             'reply' => $result['text'],
-            'remaining_messages' => max(0, $max - $conversation->messages_count),
+            'remaining_messages' => $conversation->isEscalated() ? 0 : max(0, $max - $conversation->messages_count),
         ];
     }
 
     /**
-     * @return array{text: string, stop_reason: ?string, rounds: int, usage: array{input: int, output: int, cache_read: int}}
+     * Después del commit: auditoría y aviso a quien atiende. Un correo que
+     * falla no deshace un escalamiento ya guardado (queda el aviso en el panel).
+     */
+    protected function escalated(SupportConversation $conversation, User $user): void
+    {
+        $this->audit->record('support.escalated', $conversation, [
+            'reason' => $conversation->escalation_reason,
+            'channel' => $conversation->channel,
+        ], $user);
+
+        foreach (Admin::permission('support.view')->get() as $admin) {
+            try {
+                $admin->notify(new SupportEscalatedNotification($conversation));
+            } catch (Throwable $e) {
+                Log::warning('assistant.escalation_notify_failed', [
+                    'conversation_id' => $conversation->id,
+                    'admin_id' => $admin->id,
+                    'error' => $e::class,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @return array{text: string, stop_reason: ?string, rounds: int, usage: array{input: int, output: int, cache_read: int}, escalation: ?array{reason: string, summary: string}}
      */
     protected function converse(User $user, array $messages, string $message): array
     {
@@ -122,7 +181,7 @@ class SupportAssistant
             $content = is_array($response['content'] ?? null) ? $response['content'] : [];
 
             if ($stop === 'refusal') {
-                return $this->result(__('Lo siento, no puedo ayudarte con eso. Puedo responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.'), $stop, $round, $usage);
+                return $this->result(__('Lo siento, no puedo ayudarte con eso. Puedo responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.'), $stop, $round, $usage, $tools);
             }
 
             if ($stop === 'tool_use' && $round <= $maxRounds) {
@@ -143,13 +202,17 @@ class SupportAssistant
                 $text = __('No pude preparar una respuesta. ¿Puedes reformular tu pregunta?');
             }
 
-            return $this->result($text, $stop, $round, $usage);
+            return $this->result($text, $stop, $round, $usage, $tools);
         }
     }
 
-    protected function result(string $text, ?string $stop, int $rounds, array $usage): array
+    protected function result(string $text, ?string $stop, int $rounds, array $usage, array $tools = []): array
     {
-        return ['text' => $text, 'stop_reason' => $stop, 'rounds' => $rounds, 'usage' => $usage];
+        $escalation = ($tools['escalate_to_human'] ?? null) instanceof EscalateToHumanTool
+            ? $tools['escalate_to_human']->requested()
+            : null;
+
+        return ['text' => $text, 'stop_reason' => $stop, 'rounds' => $rounds, 'usage' => $usage, 'escalation' => $escalation];
     }
 
     protected function payload(array $messages, array $tools): array

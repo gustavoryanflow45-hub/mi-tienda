@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SettlementController;
 use App\Http\Controllers\Admin\ShopController;
+use App\Http\Controllers\Admin\SupportController;
 use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\WalletController;
 use App\Http\Controllers\Admin\WarehouseController;
@@ -102,5 +103,11 @@ Route::middleware(['auth:admin', 'auth.session'])->group(function () {
         Route::get('/warehouse', [WarehouseController::class, 'index'])->middleware('permission:warehouse.view')->name('warehouse.index');
         Route::post('/warehouse/orders/{id}/dispatch', [WarehouseController::class, 'dispatchOrder'])->middleware('permission:warehouse.operate')->name('warehouse.dispatch');
         Route::post('/warehouse/orders/{id}/deliver', [WarehouseController::class, 'deliver'])->middleware('permission:warehouse.operate')->name('warehouse.deliver');
+
+        // ── Soporte: conversaciones del asistente escaladas ──────
+        // Solo lectura; tienen lo que escribió el cliente (abrir una queda
+        // auditado). super-admin y soporte.
+        Route::get('/support', [SupportController::class, 'index'])->middleware('permission:support.view')->name('support.index');
+        Route::get('/support/{id}', [SupportController::class, 'show'])->whereNumber('id')->middleware('permission:support.view')->name('support.show');
     });
 });

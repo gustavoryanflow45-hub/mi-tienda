@@ -5,6 +5,7 @@ namespace App\View\Composers;
 use App\Http\Middleware\EnsureAdminTwoFactor;
 use App\Models\Shop;
 use App\Notifications\OrderArrivedWarehouseNotification;
+use App\Notifications\SupportEscalatedNotification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -34,6 +35,10 @@ class AdminNavComposer
             'pending_shops' => $ready && $admin->checkPermissionTo('shops.view') ? Shop::where('status', 0)->count() : 0,
             'arrivals' => $ready && $admin->checkPermissionTo('warehouse.view')
                 ? $admin->unreadNotifications()->where('type', OrderArrivedWarehouseNotification::class)->count()
+                : 0,
+            // Avisos de escalamiento sin leer: se marcan al abrir /admin/support.
+            'escalations' => $ready && $admin->checkPermissionTo('support.view')
+                ? $admin->unreadNotifications()->where('type', SupportEscalatedNotification::class)->count()
                 : 0,
         ]);
     }

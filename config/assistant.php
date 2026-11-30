@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Assistant\Tools\EscalateToHumanTool;
 use App\Services\Assistant\Tools\GetMyOrderStatusTool;
 use App\Services\Assistant\Tools\GetMyOrdersTool;
 use App\Services\Assistant\Tools\GetStorePolicyTool;
@@ -40,6 +41,9 @@ return [
     // Vueltas de herramientas dentro de una misma respuesta.
     'max_tool_rounds' => 3,
 
+    // Conversaciones que un usuario puede escalar a una persona por día.
+    'max_escalations_per_day' => (int) env('ASSISTANT_MAX_ESCALATIONS_PER_DAY', 3),
+
     'timeout' => (int) env('ASSISTANT_TIMEOUT', 30),
 
     // Pausa antes del único reintento (429, 5xx o conexión caída).
@@ -59,5 +63,6 @@ return [
         GetStorePolicyTool::class,
         GetMyOrdersTool::class,
         GetMyOrderStatusTool::class,
+        EscalateToHumanTool::class,
     ],
 ];

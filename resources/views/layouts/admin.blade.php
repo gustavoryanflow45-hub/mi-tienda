@@ -225,6 +225,16 @@
                             </a>
                         </li>
                         @endcan
+                        @can('support.view')
+                        <li>
+                            <a href="{{ route('admin.support.index') }}" class="{{ request()->routeIs('admin.support.*') ? 'active' : '' }}">
+                                <i class="las la-headset"></i> {{ __('Soporte') }}
+                                @if($adminNav['escalations'] > 0)
+                                    <span class="count" title="{{ __('Conversaciones escaladas sin revisar') }}">{{ $adminNav['escalations'] }}</span>
+                                @endif
+                            </a>
+                        </li>
+                        @endcan
                     </ul>
                 </nav>
             @endif

@@ -19,6 +19,7 @@ class HomeController extends Controller
         'settlements.view' => 'admin.settlements',
         'wallet.view' => 'admin.wallet',
         'warehouse.view' => 'admin.warehouse.index',
+        'support.view' => 'admin.support.index',
     ];
 
     public function __invoke(Request $request)

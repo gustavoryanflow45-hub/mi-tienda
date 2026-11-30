@@ -43,6 +43,7 @@ class SupportController extends Controller
         return response()->json([
             'status' => 'success',
             'conversation_id' => $result['conversation']->id,
+            'conversation_status' => $result['conversation']->status,
             'reply' => $result['reply'],
             'remaining_messages' => $result['remaining_messages'],
         ]);
