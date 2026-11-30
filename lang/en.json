@@ -765,5 +765,17 @@
     "Esta conversación llegó al límite de mensajes. Empieza una nueva.": "This conversation has reached its message limit. Please start a new one.",
     "Lo siento, no puedo ayudarte con eso. Puedo responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.": "Sorry, I can't help with that. I can answer questions about orders, payments, shipping, returns and your store account.",
     "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?": "I couldn't prepare an answer. Could you rephrase your question?",
-    "Demasiados mensajes seguidos. Espera :seconds segundos y vuelve a escribir.": "Too many messages in a row. Wait :seconds seconds and write again."
+    "Demasiados mensajes seguidos. Espera :seconds segundos y vuelve a escribir.": "Too many messages in a row. Wait :seconds seconds and write again.",
+    "Abrir el asistente de ayuda": "Open the help assistant",
+    "¿Necesitas ayuda?": "Need help?",
+    "Asistente de ayuda": "Help assistant",
+    "Pedidos, pagos, envíos, devoluciones y tu cuenta": "Orders, payments, shipping, returns and your account",
+    "Hola, soy el asistente de guStore. ¿En qué te ayudo? No escribas aquí contraseñas ni datos de tarjeta.": "Hi, I'm the guStore assistant. How can I help? Don't type passwords or card details here.",
+    "Escribe tu pregunta": "Type your question",
+    "Enviar": "Send",
+    "Nueva conversación": "New conversation",
+    "Escribiendo…": "Typing…",
+    "Te quedan :count mensajes en esta conversación": "You have :count messages left in this conversation",
+    "Esta conversación terminó. Empieza una nueva.": "This conversation has ended. Start a new one.",
+    "Esta conversación ya no está disponible. Empieza una nueva.": "This conversation is no longer available. Start a new one."
 }
