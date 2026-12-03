@@ -1353,8 +1353,10 @@ paths:
         `422 business_rule` (empezar otra). El asistente solo responde sobre
         la tienda y no ejecuta acciones; lo único que puede hacer es pasar el
         caso a una persona (`status: escalated`), tras lo cual la conversación
-        tampoco admite mensajes (`422 business_rule`). El mismo límite
-        (10/min por usuario) lo comparte el widget de la web.
+        tampoco admite mensajes (`422 business_rule`). También busca en el
+        catálogo y responde sobre productos a la venta (precio, tallas,
+        colores, disponibilidad), con su url. El mismo límite (10/min por
+        usuario) lo comparte el widget de la web.
       x-abilities: ['support:chat']
       requestBody:
         required: true
@@ -1368,6 +1370,10 @@ paths:
                 conversation_id:
                   type: [integer, 'null']
                   description: 'El de una respuesta anterior; uno ajeno o inexistente es 404.'
+                product_id:
+                  type: [integer, 'null']
+                  minimum: 1
+                  description: 'Producto que el usuario está viendo, como contexto del mensaje; uno que no esté a la venta se ignora.'
       responses:
         '200':
           description: La respuesta del asistente.
