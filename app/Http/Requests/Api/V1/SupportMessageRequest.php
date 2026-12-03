@@ -26,6 +26,9 @@ class SupportMessageRequest extends FormRequest
         return [
             'message' => ['required', 'string', 'max:'.config('assistant.max_message_length')],
             'conversation_id' => ['nullable', 'integer', 'min:1'],
+            // Ficha que el cliente está viendo (contexto, opcional). No se
+            // comprueba aquí: uno que no esté a la venta se ignora.
+            'product_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 

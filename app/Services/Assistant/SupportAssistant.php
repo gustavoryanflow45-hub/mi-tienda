@@ -55,7 +55,7 @@ class SupportAssistant
     /**
      * @return array{conversation: SupportConversation, reply: string, remaining_messages: int}
      */
-    public function reply(User $user, string $message, ?int $conversationId, string $channel): array
+    public function reply(User $user, string $message, ?int $conversationId, string $channel, ?int $productId = null): array
     {
         // Una conversación ajena es 404: no se confirma que exista.
         $conversation = $conversationId === null ? null : SupportConversation::query()
@@ -78,7 +78,7 @@ class SupportAssistant
         }
 
         $started = microtime(true);
-        $result = $this->converse($user, $this->history($conversation), $message);
+        $result = $this->converse($user, $this->history($conversation), $message, $this->pageContext($productId));
 
         // La confirmación que ve el cliente es siempre la misma, no la del modelo.
         if ($result['escalation']) {
@@ -167,10 +167,16 @@ class SupportAssistant
     /**
      * @return array{text: string, stop_reason: ?string, rounds: int, usage: array{input: int, output: int, cache_read: int}, escalation: ?array{reason: string, summary: string}}
      */
-    protected function converse(User $user, array $messages, string $message): array
+    protected function converse(User $user, array $messages, string $message, ?string $pageContext = null): array
     {
         $tools = $this->tools();
-        $messages[] = ['role' => 'user', 'content' => [['type' => 'text', 'text' => $this->wrapCustomer($message)]]];
+        $turn = [['type' => 'text', 'text' => $this->wrapCustomer($message)]];
+
+        if ($pageContext !== null) {
+            $turn[] = ['type' => 'text', 'text' => $pageContext];
+        }
+
+        $messages[] = ['role' => 'user', 'content' => $turn];
         $usage = ['input' => 0, 'output' => 0, 'cache_read' => 0];
         $maxRounds = (int) config('assistant.max_tool_rounds');
 
@@ -186,7 +192,7 @@ class SupportAssistant
             $content = is_array($response['content'] ?? null) ? $response['content'] : [];
 
             if ($stop === 'refusal') {
-                return $this->result(__('Lo siento, no puedo ayudarte con eso. Puedo responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.'), $stop, $round, $usage, $tools);
+                return $this->result(__('Lo siento, no puedo ayudarte con eso. Puedo ayudarte a encontrar productos y responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.'), $stop, $round, $usage, $tools);
             }
 
             if ($stop === 'tool_use' && $round <= $maxRounds) {
@@ -305,6 +311,29 @@ class SupportAssistant
 
             return $block;
         }, $content);
+    }
+
+    /**
+     * El producto de la ficha que el cliente tiene abierta, para que "¿hay
+     * en talla 40?" se entienda sin nombrarlo. Solo va en el turno en curso
+     * (no se guarda): el widget lo manda con cada mensaje mientras siga en
+     * esa ficha. Un id que no esté a la venta se ignora sin error.
+     */
+    protected function pageContext(?int $productId): ?string
+    {
+        if ($productId === null || ! ($product = ProductSummary::query()->find($productId))) {
+            return null;
+        }
+
+        $json = json_encode([
+            'id' => $product->id,
+            'name' => $product->name,
+            'url' => route('products.show', $product->slug),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
+
+        return "<page_context>
+The customer is viewing this product page: {$json}
+</page_context>";
     }
 
     protected function wrapCustomer(string $text): string

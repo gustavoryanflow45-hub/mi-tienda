@@ -31,6 +31,7 @@ class SupportController extends Controller
                 trim($data['message']),
                 isset($data['conversation_id']) ? (int) $data['conversation_id'] : null,
                 SupportConversation::CHANNEL_WEB,
+                isset($data['product_id']) ? (int) $data['product_id'] : null,
             );
         } catch (ModelNotFoundException) {
             return $this->error(__('Esta conversación ya no está disponible. Empieza una nueva.'), 404);

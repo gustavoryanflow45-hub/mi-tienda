@@ -6,6 +6,9 @@
      un @endsection que no existe. El meta salía vacío y cada render dejaba un
      nivel de ob_start() colgando. --}}
 @section('meta_description', $product->meta_description ?? $product->short_description ?? '')
+{{-- El widget del asistente (partials/support-widget) lo manda como
+     contexto con cada mensaje: "¿hay en talla 40?" se refiere a este. --}}
+@section('support_product_id', (string) $product->id)
 
 @section('extra_css')
 <style>
@@ -472,6 +475,13 @@
                             <button class="soft-link" onclick="addToCompare({{ $product->id }})">
                                 <i class="las la-exchange-alt"></i> {{ __('Añadir a comparar') }}
                             </button>
+                            @auth
+                                @if(app(\App\Services\Assistant\SupportAssistant::class)->available())
+                                    <button type="button" class="soft-link" id="ask-assistant" onclick="window.gsSupport && window.gsSupport.open()">
+                                        <i class="las la-comments"></i> {{ __('Preguntar sobre este producto') }}
+                                    </button>
+                                @endif
+                            @endauth
                         </div>
 
                         {{-- Refund --}}

@@ -134,7 +134,7 @@ class SupportApiTest extends TestCase
             $this->assertSame(['type' => 'ephemeral'], $body['system'][0]['cache_control']);
             $this->assertStringContainsString('<customer_message>', $body['system'][0]['text']);
 
-            $this->assertSame(['get_store_policy', 'get_my_orders', 'get_my_order_status', 'escalate_to_human'], array_column($body['tools'], 'name'));
+            $this->assertSame(['get_store_policy', 'list_categories', 'search_products', 'get_product_details', 'get_my_orders', 'get_my_order_status', 'escalate_to_human'], array_column($body['tools'], 'name'));
             $this->assertSame([['type' => 'text', 'text' => "<customer_message>\nHola\n</customer_message>"]], $body['messages'][0]['content']);
 
             // El modelo no recibe el usuario ni datos de él.
@@ -164,7 +164,7 @@ class SupportApiTest extends TestCase
 
         $this->api()->postJson(self::URL, ['message' => 'Algo fuera de lugar'])
             ->assertOk()
-            ->assertJsonPath('data.reply', 'Lo siento, no puedo ayudarte con eso. Puedo responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.');
+            ->assertJsonPath('data.reply', 'Lo siento, no puedo ayudarte con eso. Puedo ayudarte a encontrar productos y responder dudas sobre pedidos, pagos, envíos, devoluciones y tu cuenta en la tienda.');
     }
 
     // ── Conversación ────────────────────────────────────────────
