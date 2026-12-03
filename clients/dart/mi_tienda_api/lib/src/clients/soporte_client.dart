@@ -23,8 +23,10 @@ abstract class SoporteClient {
   /// `422 business_rule` (empezar otra). El asistente solo responde sobre.
   /// la tienda y no ejecuta acciones; lo único que puede hacer es pasar el.
   /// caso a una persona (`status: escalated`), tras lo cual la conversación.
-  /// tampoco admite mensajes (`422 business_rule`). El mismo límite.
-  /// (10/min por usuario) lo comparte el widget de la web.
+  /// tampoco admite mensajes (`422 business_rule`). También busca en el.
+  /// catálogo y responde sobre productos a la venta (precio, tallas,.
+  /// colores, disponibilidad), con su url. El mismo límite (10/min por.
+  /// usuario) lo comparte el widget de la web.
   @POST('/support/messages')
   Future<PostSupportMessagesResponse> sendSupportMessage({
     @Body() required SupportMessagesRequestBody body,
