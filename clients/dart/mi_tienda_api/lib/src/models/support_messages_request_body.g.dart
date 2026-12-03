@@ -11,6 +11,7 @@ SupportMessagesRequestBody _$SupportMessagesRequestBodyFromJson(
 ) => SupportMessagesRequestBody(
   message: json['message'] as String,
   conversationId: (json['conversation_id'] as num?)?.toInt(),
+  productId: (json['product_id'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SupportMessagesRequestBodyToJson(
@@ -18,4 +19,5 @@ Map<String, dynamic> _$SupportMessagesRequestBodyToJson(
 ) => <String, dynamic>{
   'message': instance.message,
   'conversation_id': instance.conversationId,
+  'product_id': instance.productId,
 };

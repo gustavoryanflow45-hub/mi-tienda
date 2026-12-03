@@ -11,6 +11,7 @@ class SupportMessagesRequestBody {
   const SupportMessagesRequestBody({
     required this.message,
     this.conversationId,
+    this.productId,
   });
   
   factory SupportMessagesRequestBody.fromJson(Map<String, Object?> json) => _$SupportMessagesRequestBodyFromJson(json);
@@ -20,6 +21,10 @@ class SupportMessagesRequestBody {
   /// El de una respuesta anterior; uno ajeno o inexistente es 404.
   @JsonKey(name: 'conversation_id')
   final int? conversationId;
+
+  /// Producto que el usuario está viendo, como contexto del mensaje; uno que no esté a la venta se ignora.
+  @JsonKey(name: 'product_id')
+  final int? productId;
 
   Map<String, Object?> toJson() => _$SupportMessagesRequestBodyToJson(this);
 }
