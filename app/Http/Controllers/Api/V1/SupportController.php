@@ -24,6 +24,7 @@ class SupportController extends Controller
             $request->validated('message'),
             $request->filled('conversation_id') ? (int) $request->validated('conversation_id') : null,
             SupportConversation::CHANNEL_API,
+            $request->filled('product_id') ? (int) $request->validated('product_id') : null,
         ));
     }
 }

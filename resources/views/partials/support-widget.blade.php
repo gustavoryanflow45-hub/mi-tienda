@@ -5,7 +5,14 @@
     límite con la API. Visible en cualquier ancho: debajo de xl sube por
     encima de la navegación móvil inferior (partials/header). Los mensajes se
     pintan con textContent: ni el texto del cliente ni el del modelo se
-    interpretan como HTML. La conversación vive solo en esta página.
+    interpretan como HTML; solo las url de la propia tienda se convierten en
+    enlaces, creando el <a> con el DOM. La conversación vive solo en esta
+    página.
+
+    En la ficha de producto (pages/product-detail declara
+    @section('support_product_id')), cada mensaje lleva product_id para que
+    el asistente sepa de qué producto se habla, y el botón "Preguntar sobre
+    este producto" abre el panel (window.gsSupport.open()).
 --}}
 @auth
 @if(app(\App\Services\Assistant\SupportAssistant::class)->available())
@@ -29,6 +36,11 @@
     .sw-msg-user { margin-left: auto; background: var(--primary, #e62e04); color: #fff; }
     .sw-msg-assistant { margin-right: auto; background: #fff; border: 1px solid #e2e5ec; }
     .sw-msg-error { margin-right: auto; background: #fff3f3; border: 1px solid #f5c2c7; color: #842029; }
+    .sw-msg a { color: inherit; text-decoration: underline; word-break: break-all; }
+    #sw-suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; background: #f7f8fa; }
+    #sw-suggestions:empty { display: none; }
+    .sw-chip { border: 1px solid #d0d5dd; background: #fff; border-radius: 16px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+    .sw-chip:hover { border-color: var(--primary, #e62e04); }
     #sw-form textarea { resize: none; }
     @media (max-width: 1199.98px) {
         #sw-toggle { bottom: 84px; }
@@ -45,7 +57,7 @@
     <div class="d-flex align-items-center justify-content-between px-3 py-2 bg-primary text-white">
         <div>
             <div id="sw-title" class="fw-600">{{ __('Asistente de ayuda') }}</div>
-            <small class="opacity-80">{{ __('Pedidos, pagos, envíos, devoluciones y tu cuenta') }}</small>
+            <small class="opacity-80">{{ __('Productos, tallas, pedidos, envíos y devoluciones') }}</small>
         </div>
         <button type="button" id="sw-close" class="btn btn-sm text-white" aria-label="{{ __('Cerrar') }}">
             <i class="las la-times fs-18"></i>
@@ -53,8 +65,9 @@
     </div>
 
     <div id="sw-messages" aria-live="polite">
-        <div class="sw-msg sw-msg-assistant">{{ __('Hola, soy el asistente de guStore. ¿En qué te ayudo? No escribas aquí contraseñas ni datos de tarjeta.') }}</div>
+        <div class="sw-msg sw-msg-assistant">{{ __('Hola, soy el asistente de guStore. Te ayudo a encontrar productos y con tus pedidos. No escribas aquí contraseñas ni datos de tarjeta.') }}</div>
     </div>
+    <div id="sw-suggestions"></div>
 
     <form id="sw-form" class="border-top p-2 bg-white" autocomplete="off">
         <div class="d-flex">
@@ -77,7 +90,17 @@
 (function () {
     var url      = @json(route('support.messages.store'));
     var csrf     = document.querySelector('meta[name="csrf-token"]').content;
-    var greeting = @json(__('Hola, soy el asistente de guStore. ¿En qué te ayudo? No escribas aquí contraseñas ni datos de tarjeta.'));
+    var greeting = @json(__('Hola, soy el asistente de guStore. Te ayudo a encontrar productos y con tus pedidos. No escribas aquí contraseñas ni datos de tarjeta.'));
+    var productId = parseInt(@json(trim($__env->yieldContent('support_product_id'))), 10) || null;
+    var suggestions = productId ? [
+        @json(__('¿Qué tallas y colores hay disponibles?')),
+        @json(__('Cuéntame más de este producto')),
+        @json(__('Muéstrame opciones parecidas'))
+    ] : [
+        @json(__('Busco un regalo')),
+        @json(__('¿Qué ofertas hay?')),
+        @json(__('¿Dónde está mi pedido?'))
+    ];
     var texts    = {
         typing:    @json(__('Escribiendo…')),
         network:   @json(__('Error de red, inténtalo de nuevo')),
@@ -93,6 +116,7 @@
     var input    = document.getElementById('sw-input');
     var send     = document.getElementById('sw-send');
     var status   = document.getElementById('sw-status');
+    var chips    = document.getElementById('sw-suggestions');
     var conversationId = null;
     var busy = false;
 
@@ -102,21 +126,55 @@
         if (show) { input.focus(); }
     }
 
+    // Texto como nodos; solo las url de esta tienda pasan a ser enlaces.
+    function fill(div, text, linkify) {
+        if (!linkify) { div.textContent = text; return; }
+        var re = /https?:\/\/[^\s<>"')\]]+/g, last = 0, m;
+        while ((m = re.exec(text)) !== null) {
+            var href = m[0].replace(/[.,;:!?]+$/, '');
+            div.appendChild(document.createTextNode(text.slice(last, m.index)));
+            var node;
+            try { node = new URL(href).origin === location.origin ? document.createElement('a') : null; } catch (e) { node = null; }
+            if (node) { node.href = href; node.textContent = href; } else { node = document.createTextNode(href); }
+            div.appendChild(node);
+            last = m.index + href.length;
+            re.lastIndex = last;
+        }
+        div.appendChild(document.createTextNode(text.slice(last)));
+    }
+
     function add(text, kind) {
         var div = document.createElement('div');
         div.className = 'sw-msg sw-msg-' + kind;
-        div.textContent = text;
+        fill(div, text, kind === 'assistant');
         list.appendChild(div);
         list.scrollTop = list.scrollHeight;
+    }
+
+    function showSuggestions(show) {
+        chips.innerHTML = '';
+        if (!show) { return; }
+        suggestions.forEach(function (text) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'sw-chip';
+            b.textContent = text;
+            b.addEventListener('click', function () { submit(text); });
+            chips.appendChild(b);
+        });
     }
 
     function reset() {
         conversationId = null;
         list.innerHTML = '';
         add(greeting, 'assistant');
+        showSuggestions(true);
         status.textContent = '';
         input.disabled = send.disabled = false;
     }
+
+    window.gsSupport = { open: function () { open(true); } };
+    showSuggestions(true);
 
     toggle.addEventListener('click', function () { open(!panel.classList.contains('sw-open')); });
     document.getElementById('sw-close').addEventListener('click', function () { open(false); });
@@ -128,9 +186,13 @@
 
     form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var message = input.value.trim();
-        if (!message || busy) { return; }
+        submit(input.value.trim());
+    });
 
+    function submit(message) {
+        if (!message || busy || input.disabled) { return; }
+
+        showSuggestions(false);
         busy = true;
         send.disabled = true;
         add(message, 'user');
@@ -141,7 +203,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
             credentials: 'same-origin',
-            body: JSON.stringify({ message: message, conversation_id: conversationId })
+            body: JSON.stringify({ message: message, conversation_id: conversationId, product_id: productId })
         }).then(function (res) {
             return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, code: res.status, data: data }; });
         }).then(function (r) {
@@ -171,7 +233,7 @@
             busy = false;
             if (!input.disabled) { send.disabled = false; input.focus(); }
         });
-    });
+    }
 })();
 </script>
 @endif

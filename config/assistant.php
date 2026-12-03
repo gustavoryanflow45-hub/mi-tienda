@@ -3,7 +3,10 @@
 use App\Services\Assistant\Tools\EscalateToHumanTool;
 use App\Services\Assistant\Tools\GetMyOrderStatusTool;
 use App\Services\Assistant\Tools\GetMyOrdersTool;
+use App\Services\Assistant\Tools\GetProductDetailsTool;
 use App\Services\Assistant\Tools\GetStorePolicyTool;
+use App\Services\Assistant\Tools\ListCategoriesTool;
+use App\Services\Assistant\Tools\SearchProductsTool;
 
 /*
 |--------------------------------------------------------------------------
@@ -38,8 +41,9 @@ return [
 
     'max_message_length' => 2000,
 
-    // Vueltas de herramientas dentro de una misma respuesta.
-    'max_tool_rounds' => 3,
+    // Vueltas de herramientas dentro de una misma respuesta (categorías →
+    // búsqueda → ficha necesita tres; una más de margen).
+    'max_tool_rounds' => 4,
 
     // Conservación (SupportConversation::prunable(), `model:prune` a diario):
     // días desde el último mensaje para las abiertas y desde el escalamiento
@@ -67,6 +71,9 @@ return [
     // parte del prefijo cacheado).
     'tools' => [
         GetStorePolicyTool::class,
+        ListCategoriesTool::class,
+        SearchProductsTool::class,
+        GetProductDetailsTool::class,
         GetMyOrdersTool::class,
         GetMyOrderStatusTool::class,
         EscalateToHumanTool::class,
